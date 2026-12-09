@@ -1,0 +1,51 @@
+# External MQTT topic mappings (in addition to standard telemetry/<source>/<device>/<metric>)
+# Uncomment and adjust entries below when adding Smart Home / energy meter devices.
+
+mappings: []
+
+# Example 1: Shelly EM (raw float payload)
+#  - topic_pattern: "shellies/+/emeter/0/power"
+#    source: "shelly"
+#    device_from_topic_index: 1
+#    metric: "power_w"
+#    metric_type: "gauge"
+#    unit: "W"
+#    payload_format: "raw_float"
+#
+#  - topic_pattern: "shellies/+/emeter/0/total"
+#    source: "shelly"
+#    device_from_topic_index: 1
+#    metric: "energy_wh"
+#    metric_type: "counter"
+#    unit: "Wh"
+#    payload_format: "raw_float"
+#
+# Example 2: Tasmota JSON sensor payload
+#  - topic_pattern: "tele/+/SENSOR"
+#    source: "tasmota"
+#    device_from_topic_index: 1
+#    payload_format: "json"
+#    fields:
+#      - json_path: "ENERGY.Power"
+#        metric: "power_w"
+#        metric_type: "gauge"
+#        unit: "W"
+#      - json_path: "ENERGY.Total"
+#        metric: "energy_kwh"
+#        metric_type: "counter"
+#        unit: "kWh"
+#
+# Example 3: Zigbee2MQTT JSON payload
+#  - topic_pattern: "zigbee2mqtt/+"
+#    source: "zigbee"
+#    device_from_topic_index: 1
+#    payload_format: "json"
+#    fields:
+#      - json_path: "temperature"
+#        metric: "temperature_c"
+#        metric_type: "gauge"
+#        unit: "C"
+#      - json_path: "humidity"
+#        metric: "humidity_pct"
+#        metric_type: "gauge"
+#        unit: "%"
