@@ -23,6 +23,7 @@ jobs:
           pip install pytest PyYAML paho-mqtt paramiko "psycopg[binary]"
           PYTHONPATH=services/ingestor pytest services/ingestor/tests
           PYTHONPATH=services/ts3-collector pytest services/ts3-collector/tests
+          PYTHONPATH=services/system-collector pytest services/system-collector/tests
 
   publish:
     needs: test
@@ -33,7 +34,7 @@ jobs:
       packages: write
     strategy:
       matrix:
-        service: [ingestor, ts3-collector]
+        service: [ingestor, ts3-collector, system-collector]
     steps:
       - uses: actions/checkout@v4
       - uses: docker/setup-qemu-action@v3

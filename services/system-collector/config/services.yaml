@@ -1,0 +1,59 @@
+services:
+  - name: factorio-green
+    manager: supervisor
+    cmdline_contains:
+      - factorio-green
+
+  - name: factorio-red
+    manager: supervisor
+    cmdline_contains:
+      - factorio-red
+
+  - name: factorio-blue
+    manager: supervisor
+    cmdline_contains:
+      - factorio-blue
+
+  - name: teamspeak
+    manager: supervisor
+    comm_in:
+      - ts3server
+    cmdline_contains:
+      - ts3server
+
+  - name: mariadb
+    manager: systemd
+    comm_in:
+      - mariadbd
+      - mysqld
+
+  - name: hermes
+    manager: systemd
+    cmdline_contains:
+      - hermes
+    exclude_cmdline_contains:
+      - system-collector
+
+  - name: antigravity
+    manager: systemd
+    cmdline_contains:
+      - antigravity
+    exclude_cmdline_contains:
+      - system-collector
+
+  - name: cockpit
+    manager: systemd
+    comm_in:
+      - cockpit-ws
+      - cockpit-tls
+      - cockpit-bridge
+
+  - name: supervisord
+    manager: systemd
+    cmdline_contains:
+      - supervisord
+
+  - name: microk8s
+    manager: snap
+    cgroup_contains:
+      - snap.microk8s.daemon-

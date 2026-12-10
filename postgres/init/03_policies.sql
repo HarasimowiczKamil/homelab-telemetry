@@ -11,6 +11,12 @@ SELECT add_compression_policy(
     if_not_exists => TRUE
 );
 
+SELECT add_retention_policy(
+    'metric_samples',
+    INTERVAL '90 days',
+    if_not_exists => TRUE
+);
+
 ALTER TABLE events SET (
     timescaledb.compress,
     timescaledb.compress_segmentby = 'source, device',
