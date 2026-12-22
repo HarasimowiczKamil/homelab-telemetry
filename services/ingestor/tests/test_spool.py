@@ -1,3 +1,4 @@
+import threading
 from datetime import datetime, timezone
 
 from src.mapper import SampleRecord
@@ -45,5 +46,31 @@ def test_spool_enforces_max_records_by_dropping_oldest(tmp_path):
         assert spool.count() == 3
         batch = spool.peek_batch(limit=10)
         assert [rec.value for _, rec in batch] == [3.0, 4.0, 5.0]
+    finally:
+        spool.close()
+
+
+def test_spool_concurrent_access_is_thread_safe(tmp_path):
+    spool = SqliteSpool(tmp_path / "spool.db", max_records=10_000)
+    errors: list[Exception] = []
+
+    def worker(offset: int) -> None:
+        try:
+            for i in range(100):
+                spool.push([_sample(offset + i)])
+                batch = spool.peek_batch(limit=5)
+                if batch:
+                    spool.delete_ids([batch[0][0]])
+                _ = spool.count()
+        except Exception as exc:
+            errors.append(exc)
+
+    try:
+        threads = [threading.Thread(target=worker, args=(idx * 100,)) for idx in range(4)]
+        for t in threads:
+            t.start()
+        for t in threads:
+            t.join()
+        assert errors == []
     finally:
         spool.close()

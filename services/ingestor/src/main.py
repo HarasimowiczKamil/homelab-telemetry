@@ -3,6 +3,7 @@ from __future__ import annotations
 import logging
 import os
 import signal
+import sys
 import threading
 import time
 from pathlib import Path
@@ -57,6 +58,7 @@ class IngestorService:
         self._lock = threading.Lock()
         self._buffer: list[SampleRecord] = []
         self._stop_event = threading.Event()
+        self._flush_event = threading.Event()
         self._written_total = 0
         self._spooled_total = 0
 
@@ -108,7 +110,7 @@ class IngestorService:
             if len(self._buffer) >= self.batch_size:
                 should_flush = True
         if should_flush:
-            self.flush()
+            self._flush_event.set()
 
     def flush(self) -> None:
         with self._lock:
@@ -149,17 +151,27 @@ class IngestorService:
     def stop(self, *_: Any) -> None:
         logger.info("Shutdown requested")
         self._stop_event.set()
+        self._flush_event.set()
 
-    def run(self) -> None:
+    def _is_mqtt_thread_alive(self) -> bool:
+        thread = getattr(self._client, "_thread", None)
+        return thread is not None and thread.is_alive()
+
+    def run(self) -> int:
         signal.signal(signal.SIGTERM, self.stop)
         signal.signal(signal.SIGINT, self.stop)
 
         self._client.connect_async(self.mqtt_host, self.mqtt_port, keepalive=60)
         self._client.loop_start()
 
+        exit_code = 0
         last_status = time.monotonic()
         try:
             while not self._stop_event.is_set():
+                if not self._is_mqtt_thread_alive():
+                    logger.error("MQTT network thread is not alive; exiting for restart")
+                    exit_code = 1
+                    break
                 touch_heartbeat()
                 self.flush()
                 if time.monotonic() - last_status >= 60:
@@ -170,18 +182,20 @@ class IngestorService:
                         self.spool.count(),
                     )
                     last_status = time.monotonic()
-                self._stop_event.wait(self.flush_interval)
+                self._flush_event.wait(self.flush_interval)
+                self._flush_event.clear()
         finally:
             self._client.loop_stop()
             self._client.disconnect()
             self.flush()
             self.writer.close()
             self.spool.close()
-            logger.info("Ingestor stopped cleanly")
+            logger.info("Ingestor stopped (exit_code=%d)", exit_code)
+        return exit_code
 
 
 def main() -> None:
-    IngestorService().run()
+    sys.exit(IngestorService().run())
 
 
 if __name__ == "__main__":
